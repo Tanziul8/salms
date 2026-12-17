@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// The browser only ever talks to this Next.js server; /api/* is proxied to Django.
+// The browser only ever talks to this Next.js server; /api/* is proxied to the Node.js backend.
 // This keeps one origin (no CORS) and the backend address out of the browser.
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8000";
 

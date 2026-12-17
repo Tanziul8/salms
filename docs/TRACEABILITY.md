@@ -1,77 +1,78 @@
 # Requirements traceability matrix
 
 Paths are relative to `backend/` unless they start with `frontend/`.
-"Test" refers to `backend/tests/test_acceptance.py` (run with `python manage.py test`).
+"Test" refers to a test in `backend/test/acceptance.test.js` (run with `npm test` in `backend/`),
+named as *Group › test*.
 
 ## Functional requirements
 
 | ID | Pri. | Implemented in | Verified by |
 |---|---|---|---|
-| FR-REG-01 | Must | `apps/accounts/views.py` RegisterView; `frontend/src/app/register` | RegistrationTests |
-| FR-REG-02 | Must | `User.Status.PENDING`, `IsApprovedUser` | test_register_pending_cannot_borrow_until_approved |
-| FR-REG-03 | Must | `UserViewSet.approve / reject / request_correction`; `frontend/.../admin/registrations` | same |
-| FR-REG-04 | Must | `UserViewSet.create`; Admin → Users → Create account | manual |
-| FR-REG-05 | Must | `UserViewSet.set_role / deactivate / reactivate` | test_librarian_cannot_assign_roles |
-| FR-REG-06 | Must | JWT login/refresh/logout (blacklist), password reset by email, 30-min tokens | test_deactivated_user_cannot_log_in_or_use_token |
-| FR-REG-07 | Must | unique `email`, `institutional_id` + serializer checks | test_duplicate_id_and_email_rejected |
-| FR-REG-08 | Must | `log_action(...)` on approve/reject/role change | test_register_pending..., test_librarian_cannot_assign_roles |
-| FR-USR-01 | Must | `MeView.patch` (phone, department) | manual |
-| FR-USR-02 | Must | `MyCardView`; `frontend/.../me/card` | test_qr_scan_opens_member... |
-| FR-USR-03 | Must | `LoanViewSet` (own loans); `frontend/.../me/loans` | test_member_sees_only_own_loans |
-| FR-USR-04 | Must | `outstanding_fines()`, loan `current_fine` | test_overdue_fine_uses_settings |
-| FR-USR-05 | Must | `UserViewSet` list/filter/search/edit/deactivate | RoleControlTests |
-| FR-BK-01 | Must | `BookViewSet` create/edit/archive/search | test_create_title_with_copies... |
-| FR-BK-02 | Must | `BookTitle.book_id` (BK-xxxxx) | same |
-| FR-BK-03 | Must | `BookTitle` fields | same |
-| FR-BK-04 | Must | `BookCopy.floor/almirah_no/row_no`, multiple copies | same |
-| FR-BK-05 | Must | `BookCopy.copy_id`, `BookCopy.Status` | same |
-| FR-BK-06 | Must | `CategoryViewSet` (create/edit/deactivate) | test_audit_has_actor... |
-| FR-BK-07 | Must | `BookTitle.categories` (many-to-many) | same |
-| FR-BK-08 | Must | `catalogue/services.search_books` | test_create_title_with_copies... |
-| FR-BK-09 | Should | `import_books_csv` + template download | manual |
-| FR-BK-10 | Must | `find_duplicates` → HTTP 409 with list | test_duplicate_warning |
-| FR-CIR-01 | Must | `circulation/services.checkout`; Circulation desk | test_checkout_return_and_borrower_search |
-| FR-CIR-02 | Must | `Loan` model fields | same |
-| FR-CIR-03 | Must | `return_copy` | same |
-| FR-CIR-04 | Must | `LoanViewSet` `q` search by member or book | same |
+| FR-REG-01 | Must | `src/modules/accounts/routes.js` `POST /auth/register`; `frontend/src/app/register` | Registration › register -> pending cannot borrow -> approved can borrow |
+| FR-REG-02 | Must | user status `PENDING`; `requireApproved` guard (`src/lib/auth.js`) | same |
+| FR-REG-03 | Must | `POST /users/:id/approve`, `/reject`, `/request-correction`; `frontend/.../admin/registrations` | same |
+| FR-REG-04 | Must | `POST /users` (staff create an account); Admin → Users → Create account | manual |
+| FR-REG-05 | Must | `/users/:id/set-role`, `/deactivate`, `/reactivate` | Role control › librarian cannot assign roles; super admin can |
+| FR-REG-06 | Must | JWT login / refresh (rotated) / logout (revoked, `refresh_tokens` table), password reset by email, 30-min tokens | Registration › deactivated user cannot log in or keep using a token |
+| FR-REG-07 | Must | unique `email`, `institutional_id` in the schema + checks in `users.js` | Registration › duplicate student ID and email are rejected |
+| FR-REG-08 | Must | `logAction(...)` (`src/lib/audit.js`) on approve / reject / role change | Registration tests; Audit log test |
+| FR-USR-01 | Must | `PATCH /me` (phone, department) | manual |
+| FR-USR-02 | Must | `GET /me/card`; `frontend/.../me/card` | QR library card › scan opens the member… |
+| FR-USR-03 | Must | `GET /loans` (members get their own only); `frontend/.../me/loans` | Circulation › members see only their own loans |
+| FR-USR-04 | Must | outstanding fines + loan `current_fine` (`circulation/service.js`) | Circulation › overdue fine uses the library settings |
+| FR-USR-05 | Must | `GET /users` list / filter / search; edit; deactivate | Role control tests |
+| FR-BK-01 | Must | `catalogue/routes.js` books create / edit / archive / search | Catalogue › create a title with copies, category and location, then search |
+| FR-BK-02 | Must | `createBook` assigns `BK-00001` … | same |
+| FR-BK-03 | Must | `book_titles` table | same |
+| FR-BK-04 | Must | `book_copies.floor / almirah_no / row_no`, many copies per title | same |
+| FR-BK-05 | Must | `book_copies.copy_id` (`CP-00001-01`), copy status | same |
+| FR-BK-06 | Must | categories create / edit / deactivate | Audit log test |
+| FR-BK-07 | Must | `book_title_categories` (many-to-many) | Catalogue › create a title… |
+| FR-BK-08 | Must | `searchBooks` (`catalogue/service.js`) | same |
+| FR-BK-09 | Should | `importBooksCsv` (dry run + import) and template download | manual |
+| FR-BK-10 | Must | `findDuplicates` → HTTP 409 with the list | Catalogue › duplicate warning, then create after confirming |
+| FR-CIR-01 | Must | `checkout` (`circulation/service.js`); Circulation desk page | Circulation › checkout needs confirmation; return; borrower search |
+| FR-CIR-02 | Must | `loans` table | same |
+| FR-CIR-03 | Must | `returnCopy` | same |
+| FR-CIR-04 | Must | `GET /loans?q=` by member or book | same |
 | FR-CIR-05 | Must | `status` filter incl. overdue | same |
-| FR-CIR-06 | Must | `LoanPolicy` per member type | test_checkout_return... (due date) |
-| FR-CIR-07 | Should | `renew`, `reserve`, `promote_reservation` | test_reservation_hold_on_return |
-| FR-CIR-08 | Should | `send_due_reminders` + `run_daily_jobs` command | manual |
-| FR-CIR-09 | Must | status checks in `checkout`; DB constraint one active loan per copy | test_damaged_copy_cannot_be_borrowed... |
-| FR-CIR-10 | Should | `LibrarySettings` fine fields, `calculate_fine` | test_overdue_fine_uses_settings |
-| FR-QR-01 | Must | `User.assign_library_id` on approval | test_register_pending... |
-| FR-QR-02 | Must | `QRToken` (random 256-bit token) | test_qr_scan_opens_member... |
+| FR-CIR-06 | Must | `loan_policies` per member type, `policyFor` | same (due date) |
+| FR-CIR-07 | Should | `renew`, `reserve`, `promoteReservation` | Circulation › a returned copy is held for the member who reserved it |
+| FR-CIR-08 | Should | `sendDueReminders`, `scripts/run-daily-jobs.js` | manual |
+| FR-CIR-09 | Must | status checks in `checkout`; unique `loans.active_copy_key` = one active loan per copy | Circulation › damaged copy cannot be borrowed and the loan limit is enforced |
+| FR-CIR-10 | Should | fine fields in `library_settings`, `fineCents` | Circulation › overdue fine uses the library settings |
+| FR-QR-01 | Must | `assignLibraryId` on approval | Registration test |
+| FR-QR-02 | Must | `qr_tokens` (random 256-bit token), `issueQrToken` | QR library card › scan opens the member; a revoked card is rejected |
 | FR-QR-03 | Must | Card page with print/PDF and PNG download | e2e walkthrough |
-| FR-QR-04 | Must | `ScanMemberView` → member summary + eligibility | test_qr_scan_opens_member... |
-| FR-QR-05 | Must | Separate checkout step with `confirm: true` | test_checkout_return... (confirm required) |
-| FR-QR-06 | Must | `resolve_qr` errors: invalid / revoked / inactive | test_qr_scan_opens_member... |
+| FR-QR-04 | Must | `POST /circulation/scan-member` → member summary + eligibility | QR test |
+| FR-QR-05 | Must | separate checkout step with `confirm: true` | Circulation › checkout needs confirmation… |
+| FR-QR-06 | Must | `resolveQr` errors: invalid / revoked / inactive | QR tests |
 | FR-QR-07 | Should | `frontend/src/components/ScanInput.tsx` (USB keyboard-wedge + camera via jsQR) | e2e walkthrough |
-| FR-DL-01/02 | Must | `DigitalResourceViewSet`, `DigitalResource` | DigitalLibraryTests |
-| FR-DL-03 | Must | search/type/category filters | manual |
-| FR-DL-04 | Must | `DigitalResource.can_access` | test_access_levels |
-| FR-DL-05 | Must | `can_access` flag; external URL hidden when not allowed | test_access_levels |
-| FR-DL-06 | Must | files stored outside web root with random names; served only via `/file/` after a check | test_access_levels |
-| FR-DL-07 | Must | `disable` / `enable` actions keep metadata | test_bad_upload_rejected_and_disable... |
-| FR-DL-08 | Must | `core/files.validate_upload` (type, size, magic bytes, optional ClamAV) | same |
-| FR-PUB-01..05 | Must | `PublicationViewSet` workflow | test_publication_hidden_until_approved... |
-| FR-PUB-06 | Should | `citation` action (APA + BibTeX), `record_id` URL | same |
-| FR-PUB-07 | Must | `submit` requires `rights_confirmed` | same |
-| FR-BLOG-01..05 | Must | `BlogPostViewSet` workflow | test_blog_moderation |
+| FR-DL-01/02 | Must | `src/modules/digital/routes.js`, `digital_resources` table | Digital library tests |
+| FR-DL-03 | Must | search / type / category filters | manual |
+| FR-DL-04 | Must | `canAccess` | Digital library › access levels: public, institution, restricted |
+| FR-DL-05 | Must | `can_access` flag; external URL hidden when not allowed | same |
+| FR-DL-06 | Must | files stored outside the web root with random names; served only via `/file` after a check (`src/lib/files.js`) | same |
+| FR-DL-07 | Must | `disable` / `enable` keep the record | Digital library › bad uploads are rejected; disabling keeps the record |
+| FR-DL-08 | Must | `validateUpload` (type, size, magic bytes, optional ClamAV) | same |
+| FR-PUB-01..05 | Must | `src/modules/content/routes.js` publication workflow | Publications and blog moderation › a publication is hidden until approved AND published |
+| FR-PUB-06 | Should | `citation` (APA + BibTeX), `record_id` URL | same |
+| FR-PUB-07 | Must | submit requires `rights_confirmed` | same |
+| FR-BLOG-01..05 | Must | blog workflow in `content/routes.js` | Publications and blog moderation › blog posts need moderation… |
 | FR-BLOG-06 | Should | search, category, tags, comments (global + per-post switch) | manual |
 | FR-AI-01 | Must | `frontend/src/app/assistant` | e2e walkthrough |
-| FR-AI-02/03 | Must | `assistant/services.chat` → `retrieve` | AssistantTests |
-| FR-AI-04 | Must | `book_card` built from DB | test_ai_cannot_invent_books |
-| FR-AI-05 | Must | IDs not in the retrieved set are dropped; separate `general_suggestions` | test_ai_cannot_invent_books |
+| FR-AI-02/03 | Must | `assistant/service.js` `chat` → `retrieve` | AI assistant tests |
+| FR-AI-04 | Must | `bookCard` built from the database | AI assistant › the AI cannot invent books… |
+| FR-AI-05 | Must | IDs not in the retrieved set are dropped; separate `general_suggestions` | same |
 | FR-AI-06 | Must | each card links to `/catalogue/<id>` | same |
-| FR-AI-07 | Must | `AIUnavailable` → fallback to search | test_ai_outage..., test_ai_error_is_graceful |
-| FR-AI-08 | Must | `sanitize()`; no name/email/history sent | test_ai_cannot_invent_books (asserts prompt content) |
-| FR-AI-09 | Should | `UserPreference` (user can switch off) | manual |
-| FR-AI-10 | Should | `AIUsageLog` (no chat text) + Reports page | manual |
-| FR-REP-01 | Must | `DashboardView` | e2e walkthrough |
-| FR-REP-02 | Must | `ReportView` (circulation, overdue, inventory, categories) | manual |
-| FR-REP-03 | Should | CSV export; PDF via browser print | manual |
-| FR-REP-04/05 | Must | `AuditLog` + `log_action` everywhere | test_audit_has_actor_action_time_record |
+| FR-AI-07 | Must | `AIUnavailable` → fallback to search | AI assistant › AI outage falls back…; an AI error is handled gracefully |
+| FR-AI-08 | Must | `sanitize()`; no name / email / history sent | the AI cannot invent books… (checks the prompt) |
+| FR-AI-09 | Should | `user_preferences` (user can switch it off) | manual |
+| FR-AI-10 | Should | `ai_usage_logs` (no chat text) + Reports page | manual |
+| FR-REP-01 | Must | `GET /dashboard` (`core/routes.js`) | e2e walkthrough |
+| FR-REP-02 | Must | `GET /reports/:kind` (circulation, overdue, inventory, categories) | manual |
+| FR-REP-03 | Should | CSV export (`?export=csv`); PDF via browser print | manual |
+| FR-REP-04/05 | Must | `audit_logs` + `logAction` everywhere | Audit log › entries record actor, action, time and record… |
 
 ## Non-functional requirements
 
@@ -79,28 +80,28 @@ Paths are relative to `backend/` unless they start with `frontend/`.
 |---|---|
 | NFR-01 Usability | Responsive Tailwind layout (mobile menu, scrollable tables); 3-step checkout. |
 | NFR-02 Performance | Indexed lookups; paginated lists (20/page); search ~10–20 ms on the demo data. |
-| NFR-03 Security | Django PBKDF2 password hashing + password strength validators. |
-| NFR-04 Authorization | Default `IsAuthenticated`; every view declares a capability; checked on the server. Test: RoleControlTests. |
+| NFR-03 Security | bcrypt password hashing + strength rules (`src/lib/passwords.js`); helmet security headers; rate limits on login and AI (test: `test/throttle.test.js`). |
+| NFR-04 Authorization | Every route declares `requireAuth` / `requireApproved` / `requireCap(...)`, checked on the server. Test: Role control tests. |
 | NFR-05 Privacy | Members see only their own loans/profile; staff see what their role allows. |
 | NFR-06 Reliability | AI failures fall back to search; core features have no AI dependency. |
 | NFR-07 Backup | `scripts/backup.sh` / `scripts/restore.sh`; see `docs/DEPLOYMENT.md`. |
-| NFR-08 Maintainability | Modular Django apps; all secrets/settings via environment variables (`.env.example`). |
+| NFR-08 Maintainability | One module per feature area (`src/modules/*`); SQL schema in versioned migrations (`db/migrations`); all secrets/settings via environment variables (`.env.example`). |
 | NFR-09 Accessibility | Labelled inputs, keyboard focus outlines, skip link, `aria-live` updates, colour + text for status. |
-| NFR-10 Auditability | `AuditLog` with actor, action, time, record, IP and change details. |
-| NFR-11 Scalability | Stateless API (JWT), Docker services can be scaled; AI provider pluggable. |
+| NFR-10 Auditability | `audit_logs` with actor, action, time, record, IP and change details. |
+| NFR-11 Scalability | Stateless API (JWT), Docker services can be scaled; AI provider pluggable; runs on PostgreSQL or MySQL. |
 | NFR-12 File safety | Type/size/content checks, random storage names, permission-checked streaming, `nosniff`. |
 
 ## Acceptance criteria (SRS §9)
 
-| Area | Test |
+| Area | Test (group › test) |
 |---|---|
-| Registration | `RegistrationTests.test_register_pending_cannot_borrow_until_approved` |
-| Role control | `RoleControlTests.test_member_cannot_reach_admin_endpoints_directly` |
-| Catalogue | `CatalogueTests.test_create_title_with_copies_category_location_and_search` |
-| Borrowing / Return / Borrower search | `CirculationTests.test_checkout_return_and_borrower_search` |
-| QR card | `QRTests.test_qr_scan_opens_member_and_revoked_is_rejected` |
-| Digital library | `DigitalLibraryTests.test_access_levels` |
-| Publication/blog | `ContentModerationTests` |
-| AI assistant | `AssistantTests.test_ai_cannot_invent_books` |
-| AI outage | `AssistantTests.test_ai_outage_falls_back_to_search` |
-| Audit | `AuditTests.test_audit_has_actor_action_time_record` |
+| Registration | Registration › register -> pending cannot borrow -> approved can borrow |
+| Role control | Role control › member cannot reach admin endpoints directly |
+| Catalogue | Catalogue › create a title with copies, category and location, then search |
+| Borrowing / Return / Borrower search | Circulation › checkout needs confirmation; return; borrower search |
+| QR card | QR library card › scan opens the member; a revoked card is rejected |
+| Digital library | Digital library › access levels: public, institution, restricted |
+| Publication/blog | Publications and blog moderation (2 tests) |
+| AI assistant | AI assistant › the AI cannot invent books, and personal data is not sent |
+| AI outage | AI assistant › AI outage falls back to plain search; core features still work |
+| Audit | Audit log › entries record actor, action, time and record; only super admins can read them |

@@ -20,11 +20,10 @@ Edit `.env`:
 
 | Setting | What to put |
 |---|---|
-| `DJANGO_SECRET_KEY` | a long random string: `python3 -c "import secrets;print(secrets.token_urlsafe(50))"` |
+| `SECRET_KEY` | a long random string: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 | `POSTGRES_PASSWORD` | a strong password |
-| `DJANGO_ALLOWED_HOSTS` | `library.example.edu,backend` |
 | `FRONTEND_URL` | `https://library.example.edu` (used in email links) |
-| `EMAIL_*` | your SMTP server, so password-reset and approval emails are delivered |
+| `EMAIL_MODE=smtp` + `EMAIL_*` | your SMTP server, so password-reset and approval emails are delivered |
 | `GEMINI_API_KEY` | optional, turns on the AI assistant |
 
 Start everything and create the first administrator:
@@ -34,7 +33,7 @@ docker compose up -d --build
 ```
 
 ```bash
-docker compose exec backend python manage.py createsuperuser
+docker compose exec backend node scripts/create-admin.js admin@your-college.edu "Your Name"
 ```
 
 Then log in, open **Admin → Settings & loan rules**, and check the fines, loan periods and other policies.
@@ -44,9 +43,17 @@ The stack has four services:
 | Service | Purpose |
 |---|---|
 | `db` | PostgreSQL 16, data in the `pgdata` volume |
-| `backend` | Django API with gunicorn; runs database migrations on every start |
-| `scheduler` | runs `run_daily_jobs` once a day (reminders, reservation expiry) |
+| `backend` | Node.js / Express API; runs the SQL migrations (`knex migrate:latest`) on every start |
+| `scheduler` | runs `scripts/run-daily-jobs.js` once a day (reminders, reservation expiry) |
 | `frontend` | Next.js; the only service exposed (port 3000), and it forwards `/api` to the backend |
+
+### Using MySQL instead of PostgreSQL
+
+The backend works with either SQL database; it picks the driver from `DATABASE_URL`
+(`postgres://…` or `mysql://…`). To use MySQL 8 / MariaDB, replace the `db` service in
+`docker-compose.yml` with a `mysql:8` image and set
+`DATABASE_URL: mysql://USER:PASSWORD@db:3306/salms` for `backend` and `scheduler`.
+The backup scripts use `pg_dump`; with MySQL use `mysqldump --single-transaction salms` instead.
 
 ## 3. HTTPS
 
@@ -58,7 +65,7 @@ library.example.edu {
 }
 ```
 
-The backend already trusts `X-Forwarded-Proto` and uses secure cookies when `DJANGO_DEBUG=0`.
+The backend trusts one proxy hop (`TRUST_PROXY=1`, the default), so client IPs in the audit log and rate limits are correct.
 
 ## 4. Backups (NFR-07)
 
@@ -99,10 +106,10 @@ Migrations run automatically when the backend starts.
 
 ## 7. Security checklist
 
-- [ ] `DJANGO_DEBUG=0` and a unique `DJANGO_SECRET_KEY`
+- [ ] `DEBUG=0` and a unique `SECRET_KEY` (the backend refuses to start without one)
 - [ ] Strong database password; port 5432 is not exposed (it isn't in `docker-compose.yml`)
 - [ ] HTTPS in front of the site
 - [ ] `.env` is not in Git (it is in `.gitignore`)
-- [ ] Demo data is **not** loaded on the real server (`seed_demo` is for demos only)
+- [ ] Demo data is **not** loaded on the real server (`npm run seed` is for demos only)
 - [ ] Optional: run a ClamAV container and set `CLAMAV_HOST` to scan uploads
 - [ ] Nightly backups copied off the server

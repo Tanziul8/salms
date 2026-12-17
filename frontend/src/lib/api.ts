@@ -1,5 +1,5 @@
 // Small fetch wrapper: adds the JWT, refreshes it once on 401, and turns
-// Django REST Framework error bodies into readable messages.
+// the backend's JSON error bodies into readable messages.
 
 const ACCESS = "salms_access";
 const REFRESH = "salms_refresh";

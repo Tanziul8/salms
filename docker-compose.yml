@@ -1,4 +1,5 @@
-# Production-like stack:  cp .env.example .env  (edit it)  then  docker compose up -d --build
+# Production-like stack (PostgreSQL). To use MySQL instead, see docs/DEPLOYMENT.md.
+#  cp .env.example .env  (edit it)  then  docker compose up -d --build
 services:
   db:
     image: postgres:16
@@ -37,7 +38,7 @@ services:
       PRIVATE_MEDIA_ROOT: /data/private_media
     volumes:
       - media:/data/private_media
-    command: ["sh", "-c", "sleep 60; while true; do python manage.py run_daily_jobs; sleep 86400; done"]
+    command: ["sh", "-c", "sleep 60; while true; do node scripts/run-daily-jobs.js; sleep 86400; done"]
     depends_on:
       - backend
 

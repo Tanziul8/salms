@@ -1,11 +1,11 @@
-FROM python:3.13-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+FROM node:22-alpine
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 COPY . .
-RUN useradd --create-home app && mkdir -p /data/private_media && chown -R app /app /data
-USER app
-ENV PRIVATE_MEDIA_ROOT=/data/private_media
+RUN mkdir -p /data/private_media && chown -R node /data
+USER node
+ENV PRIVATE_MEDIA_ROOT=/data/private_media PORT=8000
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60"]
+CMD ["sh", "-c", "npx knex migrate:latest && node src/server.js"]

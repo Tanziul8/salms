@@ -14,8 +14,8 @@ A web application for an academic library, built from the SRS v1.0. It has a pub
 
 | Part | Technology |
 |---|---|
-| Backend API | Python 3.12+, Django 5.1, Django REST Framework, JWT auth |
-| Database | PostgreSQL 16 |
+| Backend API | **JavaScript** (Node.js 20+, Express 5), JWT auth |
+| Database | **SQL**: PostgreSQL 16 (default) or MySQL 8 / MariaDB, through the Knex query builder and migrations |
 | Frontend | Next.js 15 (React, TypeScript, Tailwind CSS) |
 | AI | Google Gemini API (optional) |
 | Deployment | Docker Compose |
@@ -27,16 +27,19 @@ Project documents: [design decisions](docs/DECISIONS.md) · [requirements tracea
 ## Folder layout
 
 ```
-backend/                 Django project
-  config/                settings, URLs
-  apps/core/             roles & permissions, audit log, notifications, settings, dashboard, reports, file safety
-  apps/accounts/         users, registration/approval, login, QR card
-  apps/catalogue/        categories, book titles, copies, search, CSV import
-  apps/circulation/      loan rules, checkout/return, renewals, reservations, fines, reminders
-  apps/digital/          digital library
-  apps/content/          publications and blog
-  apps/assistant/        AI book assistant + evaluation command
-  tests/                 acceptance tests (SRS §9)
+backend/                 Node.js + Express API (plain JavaScript)
+  db/migrations/         SQL schema (Knex migrations: every table, key and index)
+  src/app.js             Express app: security headers, auth, rate limits, routers, error handler
+  src/lib/               config helpers: permissions, audit log, validation, files, mail, time, pagination
+  src/modules/accounts/  users, registration/approval, login, QR card
+  src/modules/catalogue/ categories, book titles, copies, search, CSV import
+  src/modules/circulation/ loan rules, checkout/return, renewals, reservations, fines, reminders
+  src/modules/digital/   digital library
+  src/modules/content/   publications and blog
+  src/modules/assistant/ AI book assistant
+  src/modules/core/      notifications, settings, dashboard, reports, audit log
+  scripts/               seed demo data, create admin, daily jobs, AI evaluation
+  test/                  acceptance tests (SRS §9)
 frontend/                Next.js app (src/app = pages, src/components, src/lib)
 docs/                    decisions, traceability, deployment, manual, evaluation, screenshots
 scripts/                 backup / restore
@@ -45,11 +48,11 @@ docker-compose.yml
 
 ## Run it on your computer (development)
 
-You need **Python 3.12+**, **Node.js 20+** and **PostgreSQL 16**.
+You need **Node.js 20+** and an SQL database: **PostgreSQL 16** (recommended) or **MySQL 8 / MariaDB**.
 
 ### 1. Database
 
-Create a database user and database (once):
+Create a database user and database (once). PostgreSQL:
 
 ```bash
 sudo -u postgres psql -c "CREATE USER salms WITH PASSWORD 'salms' CREATEDB;"
@@ -59,7 +62,13 @@ sudo -u postgres psql -c "CREATE USER salms WITH PASSWORD 'salms' CREATEDB;"
 sudo -u postgres psql -c "CREATE DATABASE salms OWNER salms;"
 ```
 
-(On Windows, run the same two SQL commands in pgAdmin or `psql`.)
+Or MySQL / MariaDB (for example in XAMPP or MySQL Workbench):
+
+```sql
+CREATE DATABASE salms CHARACTER SET utf8mb4;
+CREATE USER 'salms'@'localhost' IDENTIFIED BY 'salms';
+GRANT ALL ON salms.* TO 'salms'@'localhost';
+```
 
 ### 2. Backend
 
@@ -68,36 +77,29 @@ cd backend
 ```
 
 ```bash
-python -m venv .venv
-```
-
-```bash
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-```
-
-```bash
-pip install -r requirements.txt
+npm install
 ```
 
 Create `backend/.env`:
 
 ```
-DJANGO_DEBUG=1
+DEBUG=1
 DATABASE_URL=postgres://salms:salms@localhost:5432/salms
+# MySQL instead:  DATABASE_URL=mysql://salms:salms@localhost:3306/salms
 # Optional, for the AI assistant:
 # GEMINI_API_KEY=your-key
 ```
 
 ```bash
-python manage.py migrate
+npm run migrate                  # creates all tables
 ```
 
 ```bash
-python manage.py seed_demo       # demo users, 30 books, loans, digital files, posts
+npm run seed                     # demo users, 30 books, loans, digital files, posts
 ```
 
 ```bash
-python manage.py runserver 8000
+npm run dev                      # API on http://localhost:8000 (restarts when you edit code)
 ```
 
 ### 3. Frontend (in a second terminal)
@@ -131,21 +133,23 @@ All use the password **`Demo@12345`**.
 | pending@demo.edu | Pending registration | waiting for approval |
 | newstudent@demo.edu | Pending registration | waiting for approval |
 
-`python manage.py seed_demo --reset` **deletes all data** and re-creates the demo data.
+`npm run seed -- --reset` (in `backend/`) **deletes all data** and re-creates the demo data.
 
 For a real installation without demo data, create the first administrator with:
 
 ```bash
-python manage.py createsuperuser
+npm run create-admin -- admin@your-college.edu "Your Name"
 ```
+
+It asks for the password (or reads it from the `ADMIN_PASSWORD` environment variable).
 
 ### Useful commands
 
 | Command | What it does |
 |---|---|
-| `python manage.py test tests` | runs the 26 acceptance tests (needs the database) |
-| `python manage.py run_daily_jobs` | sends due/overdue reminders and expires reservation holds (run daily) |
-| `python manage.py evaluate_search --out report.md` | AI assistant evaluation (add `--with-ai` when a Gemini key is set) |
+| `npm test` (backend) | runs the 25 acceptance tests in a separate `salms_test` database (set `TEST_DATABASE_URL` to change it; works with PostgreSQL or MySQL) |
+| `npm run daily-jobs` (backend) | sends due/overdue reminders and expires reservation holds (run daily) |
+| `npm run evaluate-search -- ../docs/evaluation/queries.json --out report.md` (backend) | AI assistant evaluation (add `--with-ai` when a Gemini key is set) |
 | `npm run build` (frontend) | production build + type check |
 
 ## Run with Docker (production-like)
@@ -159,7 +163,7 @@ docker compose up -d --build
 ```
 
 ```bash
-docker compose exec backend python manage.py createsuperuser
+docker compose exec backend node scripts/create-admin.js admin@your-college.edu "Your Name"
 ```
 
 Open http://localhost:3000. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for HTTPS, email, backups and updates.

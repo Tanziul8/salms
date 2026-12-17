@@ -48,6 +48,8 @@ docker-compose.yml
 
 ## Run it on your computer (development)
 
+**New to this? On Windows, follow the step-by-step [beginner guide](docs/GETTING_STARTED_WINDOWS.md).**
+
 You need **Node.js 20+** and an SQL database: **PostgreSQL 16** (recommended) or **MySQL 8 / MariaDB**.
 
 ### 1. Database
@@ -80,7 +82,7 @@ cd backend
 npm install
 ```
 
-Create `backend/.env`:
+Create `backend/.env` (copy `backend/.env.example`):
 
 ```
 DEBUG=1

@@ -1,0 +1,22 @@
+[
+  {"query": "I have an electronics exam tomorrow; suggest introductory books available in the library", "relevant": ["Electronic Devices and Circuit Theory", "Fundamentals of Electric Circuits", "Microelectronic Circuits"]},
+  {"query": "beginner python programming", "relevant": ["Python Crash Course"]},
+  {"query": "books about databases and SQL", "relevant": ["Database System Concepts"]},
+  {"query": "need help with calculus derivatives and integrals", "relevant": ["Thomas' Calculus", "Advanced Engineering Mathematics"]},
+  {"query": "operating systems processes and memory management", "relevant": ["Operating System Concepts"]},
+  {"query": "machine learning and artificial intelligence textbook", "relevant": ["Artificial Intelligence: A Modern Approach"]},
+  {"query": "how does the internet work, TCP/IP protocols", "relevant": ["Computer Networking: A Top-Down Approach"]},
+  {"query": "statistics and probability for engineering students", "relevant": ["Probability and Statistics for Engineers and Scientists"]},
+  {"query": "introductory physics mechanics and waves", "relevant": ["Fundamentals of Physics"]},
+  {"query": "quantum mechanics and relativity basics", "relevant": ["Concepts of Modern Physics", "A Brief History of Time"]},
+  {"query": "marketing and branding course", "relevant": ["Principles of Marketing"]},
+  {"query": "supply and demand economics", "relevant": ["Principles of Economics"]},
+  {"query": "contract law", "relevant": ["Introduction to the Law of Contract"]},
+  {"query": "bengali poetry", "relevant": ["Gitanjali"]},
+  {"query": "logic gates and flip-flops", "relevant": ["Digital Design"]},
+  {"query": "feedback control and stability", "relevant": ["Control Systems Engineering"]},
+  {"query": "fourier transform signal processing", "relevant": ["Signals and Systems", "Advanced Engineering Mathematics"]},
+  {"query": "op-amp amplifier circuit design", "relevant": ["Microelectronic Circuits", "The Art of Electronics", "Electronic Devices and Circuit Theory"]},
+  {"query": "sorting algorithms and graph search", "relevant": ["Introduction to Algorithms"]},
+  {"query": "how to write maintainable code", "relevant": ["Clean Code"]}
+]

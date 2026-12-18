@@ -63,6 +63,9 @@ function Notifications() {
 export default function Header() {
   const { user, logout, isStaff } = useAuth();
   const [menu, setMenu] = useState(false);
+  const path = usePathname();
+  // Login/register pages get a logo-only header: they have their own buttons, and the logo links home.
+  const onAuthPage = ["/login", "/register"].includes(path);
   const close = () => setMenu(false);
   const links = (
     <>
@@ -83,7 +86,7 @@ export default function Header() {
           <span aria-hidden className="grid h-8 w-8 place-items-center rounded bg-white text-brand-800">📚</span>
           <span>SALMS</span>
         </Link>
-        <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Main">{links}</nav>
+        {!onAuthPage && <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Main">{links}</nav>}
         <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>
@@ -91,16 +94,16 @@ export default function Header() {
               <span className="hidden text-sm text-brand-100 md:inline">{user.full_name}</span>
               <button onClick={logout} className="rounded-md border border-brand-100/40 px-3 py-1.5 text-sm hover:bg-brand-700">Log out</button>
             </>
-          ) : (
+          ) : onAuthPage ? null : (
             <>
               <Link href="/login" className="rounded-md px-3 py-1.5 text-sm hover:bg-brand-700">Log in</Link>
               <Link href="/register" className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-brand-800 hover:bg-brand-50">Register</Link>
             </>
           )}
-          <button className="rounded-md p-2 hover:bg-brand-700 lg:hidden" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
+          {!onAuthPage && <button className="rounded-md p-2 hover:bg-brand-700 lg:hidden" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>}
         </div>
       </div>
-      {menu && <nav className="flex flex-col gap-1 border-t border-brand-700 px-4 py-2 lg:hidden" aria-label="Main mobile">{links}</nav>}
+      {menu && !onAuthPage && <nav className="flex flex-col gap-1 border-t border-brand-700 px-4 py-2 lg:hidden" aria-label="Main mobile">{links}</nav>}
     </header>
   );
 }

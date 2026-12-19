@@ -83,7 +83,7 @@ export default function Header() {
           <span aria-hidden className="grid h-8 w-8 place-items-center rounded bg-white text-brand-800">📚</span>
           <span>SALMS</span>
         </Link>
-        <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Main">{links}</nav>
+        {user && <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Main">{links}</nav>}
         <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>
@@ -93,14 +93,13 @@ export default function Header() {
             </>
           ) : (
             <>
-              <Link href="/login" className="rounded-md px-3 py-1.5 text-sm hover:bg-brand-700">Log in</Link>
               <Link href="/register" className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-brand-800 hover:bg-brand-50">Register</Link>
             </>
           )}
-          <button className="rounded-md p-2 hover:bg-brand-700 lg:hidden" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
+          {user && <button className="rounded-md p-2 hover:bg-brand-700 lg:hidden" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>}
         </div>
       </div>
-      {menu && <nav className="flex flex-col gap-1 border-t border-brand-700 px-4 py-2 lg:hidden" aria-label="Main mobile">{links}</nav>}
+      {user && menu && <nav className="flex flex-col gap-1 border-t border-brand-700 px-4 py-2 lg:hidden" aria-label="Main mobile">{links}</nav>}
     </header>
   );
 }

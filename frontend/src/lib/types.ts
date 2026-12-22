@@ -19,6 +19,8 @@ export interface User {
   date_joined: string;
   approved_at: string | null;
   last_login: string | null;
+  /** API path of the private profile photo, or null. Show it with <Avatar>. */
+  photo_url: string | null;
   capabilities: string[];
 }
 

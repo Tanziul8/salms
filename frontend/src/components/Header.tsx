@@ -7,6 +7,7 @@ import { api, type Paged } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import type { Notification } from "@/lib/types";
+import Avatar from "@/components/Avatar";
 
 function NavLink({ href, children, onClick }: { href: string; children: React.ReactNode; onClick?: () => void }) {
   const path = usePathname();
@@ -88,7 +89,10 @@ export default function Header() {
           {user ? (
             <>
               <Notifications />
-              <span className="hidden text-sm text-brand-100 md:inline">{user.full_name}</span>
+              <Link href="/me/profile" title="Profile & settings" className="flex items-center gap-2 rounded-full p-0.5 text-sm text-brand-100 hover:text-white md:pr-2">
+                <Avatar name={user.full_name} photoUrl={user.photo_url} size={32} className="ring-1 ring-white/40" />
+                <span className="hidden md:inline">{user.full_name}</span>
+              </Link>
               <button onClick={logout} className="rounded-md border border-brand-100/40 px-3 py-1.5 text-sm hover:bg-brand-700">Log out</button>
             </>
           ) : (

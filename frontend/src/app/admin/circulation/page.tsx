@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import Avatar from "@/components/Avatar";
 import ScanInput from "@/components/ScanInput";
 import { Alert, Badge, Button, Card, Input, PageHeader, Select, StatusBadge } from "@/components/ui";
 import { api, ApiError, qs, type Paged } from "@/lib/api";
@@ -9,7 +10,7 @@ import { fmtDate } from "@/lib/format";
 import type { Book, Loan, Reservation } from "@/lib/types";
 
 type MemberInfo = {
-  member: { id: number; full_name: string; library_id: string; institutional_id: string; department: string; member_type: string; status: string; status_display: string };
+  member: { id: number; full_name: string; library_id: string; institutional_id: string; department: string; member_type: string; status: string; status_display: string; photo_url: string | null };
   eligibility: { eligible: boolean; reasons: string[]; active_loans: number; max_loans: number; loan_days: number; overdue_loans: number; outstanding_fines: string | null; currency: string };
   active_loans: Loan[];
   ready_reservations: Reservation[];
@@ -83,9 +84,13 @@ function Checkout() {
           {member && (
             <div className="mt-4 rounded-md border border-slate-200 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-lg font-semibold">{member.member.full_name}</p>
-                  <p className="text-sm text-slate-600"><span className="font-mono">{member.member.library_id}</span> · {member.member.institutional_id} · {member.member.member_type} · {member.member.department}</p>
+                <div className="flex items-start gap-4">
+                  <Avatar name={member.member.full_name} photoUrl={member.member.photo_url} size={80} />
+                  <div>
+                    <p className="text-lg font-semibold">{member.member.full_name}</p>
+                    <p className="text-sm text-slate-600"><span className="font-mono">{member.member.library_id}</span> · {member.member.institutional_id} · {member.member.member_type} · {member.member.department}</p>
+                    {!member.member.photo_url && <p className="mt-1 text-xs text-slate-500">No photo on file. Check their student or staff ID card if unsure.</p>}
+                  </div>
                 </div>
                 <StatusBadge status={member.member.status} label={member.member.status_display} />
               </div>

@@ -16,6 +16,7 @@ const { authLimit } = require("../../lib/ratelimit");
 const { loadSettings } = require("../../lib/settings");
 const { Role, UserStatus, MemberType } = require("../../lib/choices");
 const { iso } = require("../../lib/time");
+const { multipart, fileField, validateUpload, saveFile, deleteFile, streamFile, extOf } = require("../../lib/files");
 const U = require("./users");
 
 const router = express.Router();
@@ -157,8 +158,59 @@ router.get("/me/card", requireApproved, async (req, res) => {
     member_type: MemberType.label(user.member_type),
     status: UserStatus.label(user.status),
     issued_at: iso(token.created_at),
+    photo_url: U.photoUrl(user),
     qr_image: await QRCode.toDataURL(U.qrPayload(token), { errorCorrectionLevel: "M", margin: 2, scale: 8 }),
   });
+});
+
+// ---- profile photo (optional) ---------------------------------------------------
+// Kept in private storage. Only the user and staff who check members (member
+// records or the lending desk) can see it; it is never public.
+const PHOTO_MAX_MB = 2;
+
+const canSeePhoto = (viewer, owner) =>
+  viewer.id === owner.id || hasCapability(viewer, "users.view") || hasCapability(viewer, "circulation.manage");
+
+/** Store the new photo path (or none) and remove the old file. */
+async function setPhoto(user, rel) {
+  await db("users").where({ id: user.id }).update({ photo: rel, photo_updated_at: rel ? new Date() : null });
+  if (user.photo && user.photo !== rel) deleteFile(user.photo);
+  return U.getUser(user.id);
+}
+
+router.put("/me/photo", requireAuth, multipart, async (req, res) => {
+  const file = fileField(req, "photo");
+  if (!file) throw badRequest({ photo: ["Choose a photo to upload."] });
+  const ext = await validateUpload(file, config.ALLOWED_IMAGE_EXTENSIONS, PHOTO_MAX_MB);
+  const rel = await saveFile("photos", file.buffer, ext);
+  const user = await setPhoto(req.user, rel);
+  await logAction(req.user, "user.photo_changed", label.user(req.user), { req });
+  res.json(U.serializeUser(user));
+});
+
+router.delete("/me/photo", requireAuth, async (req, res) => {
+  const user = await setPhoto(req.user, null);
+  await logAction(req.user, "user.photo_removed", label.user(req.user), { req });
+  res.json(U.serializeUser(user));
+});
+
+router.get("/users/:id/photo", requireAuth, async (req, res) => {
+  const owner = await findUser(req);
+  if (!canSeePhoto(req.user, owner)) throw forbidden("You cannot see this photo.");
+  if (!owner.photo) throw notFound();
+  // The address carries a version, so the browser may keep it for a day.
+  await streamFile(res, owner.photo, `photo.${extOf(owner.photo)}`, false, "private, max-age=86400");
+});
+
+// Staff remove an unsuitable photo; the member is told why.
+router.post("/users/:id/remove-photo", requireCap("users.manage"), async (req, res) => {
+  const owner = await findUser(req);
+  if (!owner.photo) throw badRequest({ detail: "This member has no profile photo." });
+  const reason = String(req.body?.reason || "").trim().slice(0, 200);
+  const user = await setPhoto(owner, null);
+  await logAction(req.user, "user.photo_removed", label.user(owner), { req, reason });
+  await notify(owner.id, `Library staff removed your profile photo${reason ? `: ${reason}` : "."} You can upload a different one.`, "ACCOUNT", "/me/profile");
+  res.json(U.serializeUser(user));
 });
 
 // FR-AI-09: personalisation data the user controls.

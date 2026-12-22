@@ -8,6 +8,12 @@ const { iso, localDate } = require("../../lib/time");
 
 const QR_PREFIX = "SALMS:";
 
+/**
+ * API path of the user's profile photo, or null. The version changes when the
+ * photo does, so browsers can cache it safely. Load it with the login token.
+ */
+const photoUrl = (u) => (u.photo ? `/users/${u.id}/photo?v=${new Date(u.photo_updated_at || 0).getTime()}` : null);
+
 /** What a member sees about themselves, and what staff see in lists. */
 function serializeUser(u) {
   return {
@@ -28,6 +34,7 @@ function serializeUser(u) {
     date_joined: iso(u.date_joined),
     approved_at: iso(u.approved_at),
     last_login: iso(u.last_login),
+    photo_url: photoUrl(u),
     capabilities: capabilitiesOf(u),
   };
 }
@@ -102,6 +109,6 @@ const parseQr = (raw) => {
 const staffUsers = (q = db) => q("users").whereIn("role", ["SUPER_ADMIN", "LIBRARIAN"]).where({ status: "ACTIVE" });
 
 module.exports = {
-  QR_PREFIX, serializeUser, getUser, createUser, emailTaken, institutionalIdTaken, assignLibraryId,
+  QR_PREFIX, serializeUser, photoUrl, getUser, createUser, emailTaken, institutionalIdTaken, assignLibraryId,
   issueQrToken, activeQrToken, qrPayload, parseQr, staffUsers,
 };

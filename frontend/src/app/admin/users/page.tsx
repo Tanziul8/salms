@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Avatar from "@/components/Avatar";
 import { Alert, Button, Card, Field, Input, Loading, Modal, PageHeader, Pagination, Select, StatusBadge, Table, Td, PasswordInput } from "@/components/ui";
 import { api, ApiError, qs, type Paged } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -78,7 +79,12 @@ export default function Users() {
           <Table head={["Name", "Library ID", "Student/staff ID", "Type / dept", "Role", "Status", "Joined"]} empty={!users.data?.results.length}>
             {users.data?.results.map((u) => (
               <tr key={u.id}>
-                <Td><Link className="font-medium text-brand-700 hover:underline" href={`/admin/users/${u.id}`}>{u.full_name}</Link><div className="text-xs text-slate-500">{u.email}</div></Td>
+                <Td>
+                  <div className="flex items-center gap-3">
+                    <Avatar name={u.full_name} photoUrl={u.photo_url} size={36} />
+                    <div><Link className="font-medium text-brand-700 hover:underline" href={`/admin/users/${u.id}`}>{u.full_name}</Link><div className="text-xs text-slate-500">{u.email}</div></div>
+                  </div>
+                </Td>
                 <Td className="font-mono">{u.library_id ?? "—"}</Td>
                 <Td className="font-mono">{u.institutional_id}</Td>
                 <Td>{u.member_type_display}<div className="text-xs text-slate-500">{u.department}</div></Td>

@@ -208,6 +208,7 @@ async function memberEligibility(user, q = db) {
 const serializeMemberSummary = (u) => ({
   id: u.id, full_name: u.full_name, library_id: u.library_id, institutional_id: u.institutional_id, department: u.department,
   member_type: MemberType.label(u.member_type), status: u.status, status_display: UserStatus.label(u.status),
+  photo_url: U.photoUrl(u),
 });
 
 // ---------------------------------------------------------------- checkout / return

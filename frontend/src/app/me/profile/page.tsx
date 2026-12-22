@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Field, Input, PageHeader, PasswordInput } from "@/components/ui";
+import PhotoEditor from "@/components/PhotoEditor";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
@@ -26,6 +27,7 @@ export default function Profile() {
   return (
     <div className="space-y-6">
       <PageHeader title="Profile & settings" />
+      <PhotoEditor user={user} onChange={reload} />
       <Card title="My details">
         <dl className="mb-6 grid gap-2 text-sm sm:grid-cols-2">
           {[["Name", user.full_name], ["Email", user.email], ["Student/staff ID", user.institutional_id], ["Library ID", user.library_id ?? "Assigned after approval"], ["Member type", user.member_type_display], ["Status", user.status_display], ["Member since", fmtDate(user.approved_at ?? user.date_joined)]].map(([k, v]) => (

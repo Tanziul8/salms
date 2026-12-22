@@ -2,10 +2,11 @@
 
 import { Alert, Button, Loading, PageHeader } from "@/components/ui";
 import RequireAuth from "@/components/RequireAuth";
+import Avatar from "@/components/Avatar";
 import { fmtDate } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
-type CardData = { library_name: string; institution_name: string; full_name: string; library_id: string; institutional_id: string; department: string; member_type: string; status: string; issued_at: string; qr_image: string };
+type CardData = { library_name: string; institution_name: string; full_name: string; library_id: string; institutional_id: string; department: string; member_type: string; status: string; issued_at: string; qr_image: string; photo_url: string | null };
 
 function LibraryCard() {
   const { data: c, error, loading } = useApi<CardData>("/me/card");
@@ -21,9 +22,12 @@ function LibraryCard() {
       } /></div>
       <div className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-lg print:shadow-none" style={{ aspectRatio: "1.586 / 1" }}>
         <div className="flex h-full flex-col">
-          <div className="bg-brand-800 px-5 py-3 text-white">
-            <p className="text-xs uppercase tracking-wider text-brand-100">{c.institution_name}</p>
-            <p className="font-bold">{c.library_name} · Library Card</p>
+          <div className="flex items-center gap-3 bg-brand-800 px-5 py-3 text-white">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs uppercase tracking-wider text-brand-100">{c.institution_name}</p>
+              <p className="font-bold">{c.library_name} · Library Card</p>
+            </div>
+            <Avatar name={c.full_name} photoUrl={c.photo_url} size={52} className="ring-2 ring-white" />
           </div>
           <div className="flex flex-1 items-center gap-4 px-5 py-3">
             <img src={c.qr_image} alt={`QR code for library ID ${c.library_id}`} className="h-32 w-32 shrink-0" />

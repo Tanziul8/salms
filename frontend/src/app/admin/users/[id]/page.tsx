@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import Avatar from "@/components/Avatar";
 import { Alert, Button, Card, Field, Input, Loading, PageHeader, ReasonDialog, Select, StatusBadge, Table, Td } from "@/components/ui";
 import { api, ApiError, type Paged } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -18,7 +19,7 @@ export default function UserDetail() {
   const loans = useApi<Paged<Loan>>(can("circulation.manage") ? `/loans?member=${id}` : null);
   const [f, setF] = useState<Partial<User>>({});
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
-  const [dialog, setDialog] = useState<"deactivate" | "reject" | "request-correction" | "reissue-card" | null>(null);
+  const [dialog, setDialog] = useState<"deactivate" | "reject" | "request-correction" | "reissue-card" | "remove-photo" | null>(null);
   useEffect(() => { if (u) setF({ full_name: u.full_name, institutional_id: u.institutional_id, email: u.email, department: u.department, phone: u.phone, member_type: u.member_type }); }, [u]);
   if (loading || !u) return <Loading />;
 
@@ -46,6 +47,17 @@ export default function UserDetail() {
         )} />
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       {u.status_note && <Alert tone="warning">Status note: {u.status_note}</Alert>}
+      <Card title="Profile photo">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar name={u.full_name} photoUrl={u.photo_url} size={96} />
+          <div className="space-y-2 text-sm text-slate-600">
+            <p>{u.photo_url ? "Uploaded by the member. Only the member and library staff can see it." : "No photo uploaded. Members add their own photo under Profile & settings."}</p>
+            {u.photo_url && can("users.manage") && !isSelf && (
+              <Button variant="secondary" size="sm" onClick={() => setDialog("remove-photo")}>Remove photo</Button>
+            )}
+          </div>
+        </div>
+      </Card>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Details">
           <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); run(() => api.patch(`/users/${u.id}`, f), "Saved."); }}>
@@ -88,15 +100,15 @@ export default function UserDetail() {
         </Card>
       )}
       <ReasonDialog open={!!dialog} onClose={() => setDialog(null)} danger={dialog === "deactivate" || dialog === "reject"}
-        title={{ deactivate: "Deactivate account", reject: "Reject registration", "request-correction": "Request correction", "reissue-card": "Reissue library card" }[dialog ?? "deactivate"]}
-        label={dialog === "reissue-card" ? "Reason (e.g. lost card)" : "Reason (sent to the user)"}
-        required={dialog !== "reissue-card"}
+        title={{ deactivate: "Deactivate account", reject: "Reject registration", "request-correction": "Request correction", "reissue-card": "Reissue library card", "remove-photo": "Remove profile photo" }[dialog ?? "deactivate"]}
+        label={dialog === "reissue-card" ? "Reason (e.g. lost card)" : dialog === "remove-photo" ? "Reason (sent to the member, e.g. not a photo of you)" : "Reason (sent to the user)"}
+        required={dialog !== "reissue-card" && dialog !== "remove-photo"}
         confirmText="Confirm"
         onConfirm={async (note) => {
-          const body = dialog === "reissue-card" ? { reason: note } : { note };
+          const body = dialog === "reissue-card" || dialog === "remove-photo" ? { reason: note } : { note };
           const r = await api.post<User | { detail: string }>(`/users/${u.id}/${dialog}`, body);
           if ("id" in r) setData(r);
-          setMsg({ tone: "success", text: dialog === "reissue-card" ? "New card issued. The old QR code no longer works." : "Done." });
+          setMsg({ tone: "success", text: dialog === "reissue-card" ? "New card issued. The old QR code no longer works." : dialog === "remove-photo" ? "Photo removed. The member has been told." : "Done." });
         }} />
     </div>
   );

@@ -7,6 +7,8 @@ const int = (name, def) => parseInt(process.env[name] ?? def, 10);
 const list = (name, def) => String(process.env[name] ?? def).split(",").map((s) => s.trim()).filter(Boolean);
 
 const DEBUG = bool("DEBUG", false);
+// Running on Vercel (serverless): no writable disk, 4.5 MB request limit.
+const ON_VERCEL = Boolean(process.env.VERCEL);
 let SECRET_KEY = process.env.SECRET_KEY || "";
 if (!SECRET_KEY) {
   if (DEBUG || process.env.NODE_ENV === "test") SECRET_KEY = "dev-only-insecure-key-change-me-0123456789abcdef";
@@ -15,9 +17,20 @@ if (!SECRET_KEY) {
 
 module.exports = {
   DEBUG,
+  ON_VERCEL,
   SECRET_KEY,
   PORT: int("PORT", 8000),
-  DATABASE_URL: process.env.DATABASE_URL || "postgres://salms:salms@localhost:5432/salms",
+  // DATABASE_URL, or POSTGRES_URL as set by some hosted Postgres integrations.
+  DATABASE_URL: process.env.DATABASE_URL || process.env.POSTGRES_URL || "postgres://salms:salms@localhost:5432/salms",
+  // Connections per server instance. Serverless instances are many and short-lived, so keep them few there.
+  DB_POOL_MAX: int("DB_POOL_MAX", ON_VERCEL ? 3 : 10),
+  // On start: create/upgrade tables, then optionally create the first admin and demo data (see lib/setup.js).
+  AUTO_MIGRATE: bool("AUTO_MIGRATE", ON_VERCEL),
+  ADMIN_EMAIL: process.env.ADMIN_EMAIL || "",
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || "",
+  SEED_DEMO: bool("SEED_DEMO", false),
+  // Vercel Cron sends "Authorization: Bearer <CRON_SECRET>" to /api/cron/daily.
+  CRON_SECRET: process.env.CRON_SECRET || "",
   TIME_ZONE: process.env.TIME_ZONE || "Asia/Dhaka",
   FRONTEND_URL: process.env.FRONTEND_URL || "http://localhost:3000",
   TRUST_PROXY: bool("TRUST_PROXY", true),
@@ -44,7 +57,10 @@ module.exports = {
 
   // Uploads (FR-DL-06/08, NFR-12). Files live outside any public folder.
   PRIVATE_MEDIA_ROOT: process.env.PRIVATE_MEDIA_ROOT || path.join(__dirname, "..", "private_media"),
-  MAX_UPLOAD_MB: int("MAX_UPLOAD_MB", 25),
+  // Vercel rejects request bodies over 4.5 MB before they reach the app, so 4 MB is the most there.
+  MAX_UPLOAD_MB: ON_VERCEL ? Math.min(int("MAX_UPLOAD_MB", 4), 4) : int("MAX_UPLOAD_MB", 25),
+  // Uploaded files go to a private Vercel Blob store when one is connected to the project.
+  USE_BLOB: Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID),
   ALLOWED_DOCUMENT_EXTENSIONS: list("ALLOWED_DOCUMENT_EXTENSIONS", "pdf,epub,docx,pptx,txt"),
   ALLOWED_IMAGE_EXTENSIONS: ["jpg", "jpeg", "png", "webp"],
   CLAMAV_HOST: process.env.CLAMAV_HOST || "",

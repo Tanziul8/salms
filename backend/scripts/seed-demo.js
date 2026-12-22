@@ -12,7 +12,8 @@ const U = require("../src/modules/accounts/users");
 const S = require("../src/modules/catalogue/service");
 const C = require("../src/modules/circulation/service");
 
-const DEMO_PASSWORD = "Demo@12345";
+// DEMO_PASSWORD lets a public demo site use a password that is not the one in the README.
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "Demo@12345";
 
 const CATEGORIES = [
   ["Engineering", "Electrical, mechanical, civil and other engineering"],
@@ -83,7 +84,7 @@ async function seed({ reset = false, log = console.log } = {}) {
   const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
   if (reset) {
     await truncateAll(ALL_TABLES);
-    for (const dir of ["digital", "publications", "blog"]) fs.rmSync(path.join(config.PRIVATE_MEDIA_ROOT, dir), { recursive: true, force: true });
+    if (!config.USE_BLOB) for (const dir of ["digital", "publications", "blog"]) fs.rmSync(path.join(config.PRIVATE_MEDIA_ROOT, dir), { recursive: true, force: true });
   }
   if (await db("book_titles").first()) {
     log("Catalogue already has data; use --reset to reload demo data.");
@@ -168,7 +169,7 @@ async function seed({ reset = false, log = console.log } = {}) {
     const id = await insert(db, "digital_resources", {
       title, authors, resource_type: type, access_level: access, allowed_member_types: toJson(allowed), uploaded_by_id: librarian.id,
       description: `Demo ${type.toLowerCase()} resource.`, keywords: cat.toLowerCase(), original_filename: `${title.slice(0, 40)}.pdf`,
-      file_type: "pdf", file_size: pdf.length, file_path: saveFile("digital", pdf, "pdf"), uploaded_at: new Date(), updated_at: new Date(),
+      file_type: "pdf", file_size: pdf.length, file_path: await saveFile("digital", pdf, "pdf"), uploaded_at: new Date(), updated_at: new Date(),
     });
     await db("digital_resource_categories").insert({ digital_resource_id: id, category_id: cats[cat] });
   }
@@ -201,7 +202,7 @@ async function seed({ reset = false, log = console.log } = {}) {
   });
   await post(student2, "How I prepare for exams in the library", { body: "Draft content waiting for moderation.", category: "EDUCATIONAL", tags: "study tips", status: "SUBMITTED", submitted_at: now });
 
-  log(`Demo data loaded. All demo accounts use password: ${DEMO_PASSWORD}`);
+  log(process.env.DEMO_PASSWORD ? "Demo data loaded. Demo accounts use the DEMO_PASSWORD setting." : `Demo data loaded. All demo accounts use password: ${DEMO_PASSWORD}`);
   for (const u of await db("users").orderBy("role").orderBy("email")) log(`  ${u.role.padEnd(12)} ${u.status.padEnd(10)} ${u.email}`);
 }
 

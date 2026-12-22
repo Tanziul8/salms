@@ -1,10 +1,20 @@
 // The Express application: middleware + all /api routes.
+const crypto = require("crypto");
 const express = require("express");
 const helmet = require("helmet");
 const config = require("./config");
 const { authenticate } = require("./lib/auth");
 const { errorHandler } = require("./lib/errors");
 const { generalLimit } = require("./lib/ratelimit");
+const { setupMiddleware } = require("./lib/setup");
+
+/** True when the request carries "Authorization: Bearer <CRON_SECRET>" (sent by Vercel Cron). */
+function isCron(req) {
+  if (!config.CRON_SECRET) return false;
+  const given = Buffer.from(req.get("authorization") || "");
+  const expected = Buffer.from(`Bearer ${config.CRON_SECRET}`);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
 
 function createApp() {
   const app = express();
@@ -12,6 +22,17 @@ function createApp() {
   app.disable("x-powered-by");
   app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false }));
   app.use(express.json({ limit: "1mb" }));
+  app.use("/api", setupMiddleware);
+
+  // Daily jobs (FR-CIR-08): reminders and expired holds. Vercel Cron calls this once a day;
+  // a Docker install uses the "scheduler" service (scripts/run-daily-jobs.js) instead.
+  app.get("/api/cron/daily", async (req, res) => {
+    if (!isCron(req)) return res.status(401).json({ detail: "Not authorized." });
+    const { expireReservations, sendDueReminders } = require("./modules/circulation/service");
+    const expired = await expireReservations();
+    const sent = await sendDueReminders();
+    res.json({ reminders_sent: sent, holds_expired: expired });
+  });
 
   const api = express.Router();
   api.use(authenticate);
@@ -30,4 +51,7 @@ function createApp() {
   return app;
 }
 
-module.exports = { createApp };
+// Vercel runs the exported Express app directly; `npm start` (src/server.js) uses createApp().
+const app = createApp();
+app.createApp = createApp;
+module.exports = app;

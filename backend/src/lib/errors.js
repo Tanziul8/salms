@@ -25,7 +25,7 @@ function errorHandler(err, req, res, _next) {
     return res.status(err.status).json(err.body);
   }
   if (err.type === "entity.parse.failed") return res.status(400).json({ detail: "JSON parse error." });
-  if (err.code === "LIMIT_FILE_SIZE") return res.status(400).json({ file: ["File is too large."] });
+  if (err.code === "LIMIT_FILE_SIZE") return res.status(400).json({ file: [`File is too large. Maximum is ${require("../config").MAX_UPLOAD_MB} MB.`] });
   if (err.name === "MulterError") return res.status(400).json({ file: [err.message] });
   console.error(err);
   return res.status(500).json({ detail: "Server error. Please try again." });

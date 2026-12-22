@@ -128,11 +128,11 @@ async function validateResource(req, existing = null) {
   return f.done();
 }
 
-function rowFrom(data) {
+async function rowFrom(data) {
   const { category_ids, _file, allowed_member_types, ...row } = data;
   if (allowed_member_types !== undefined) row.allowed_member_types = toJson(allowed_member_types);
   if (_file) {
-    row.file_path = saveFile("digital", _file.file.buffer, _file.ext);
+    row.file_path = await saveFile("digital", _file.file.buffer, _file.ext);
     row.original_filename = _file.file.originalname.slice(0, 255);
     row.file_size = _file.file.size;
     row.file_type = _file.ext;
@@ -148,7 +148,7 @@ async function setCategories(id, ids, q = db) {
 router.post("/digital", MANAGE, multipart, async (req, res) => {
   const data = await validateResource(req);
   const now = new Date();
-  const row = rowFrom(data);
+  const row = await rowFrom(data);
   const id = await insert(db, "digital_resources", {
     allowed_member_types: toJson([]), description: "", ...row, uploaded_by_id: req.user.id, uploaded_at: now, updated_at: now,
   });
@@ -161,7 +161,7 @@ router.post("/digital", MANAGE, multipart, async (req, res) => {
 const update = async (req, res) => {
   const existing = await getResource(req.params.id);
   const data = await validateResource(req, existing);
-  const row = rowFrom(data);
+  const row = await rowFrom(data);
   await db("digital_resources").where({ id: existing.id }).update({ ...row, updated_at: new Date() });
   if (row.file_path && existing.file_path) deleteFile(existing.file_path);
   if (data.category_ids) await setCategories(existing.id, data.category_ids);
@@ -199,7 +199,7 @@ router.get("/digital/:id/file", async (req, res) => {
   const download = ["1", "true"].includes(req.query.download);
   if (download && !r.allow_download && !isManager(req)) throw forbidden("This resource can be viewed but not downloaded.");
   await db("digital_resources").where({ id: r.id }).increment("view_count", 1);
-  streamFile(res, r.file_path, r.original_filename || `resource-${r.id}.${r.file_type}`, download);
+  await streamFile(res, r.file_path, r.original_filename || `resource-${r.id}.${r.file_type}`, download);
 });
 
 module.exports = router;

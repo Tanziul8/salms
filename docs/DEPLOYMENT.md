@@ -104,7 +104,42 @@ Migrations run automatically when the backend starts.
 - `docker compose logs -f backend` shows API errors (and emails, if the console email backend is used)
 - `GET /api/health/` returns `{"status": "ok"}` when the API and database are working
 
-## 7. Security checklist
+## 7. Deploying on Vercel (alternative to Docker)
+
+Vercel runs the app as two projects from this one repository, plus two storage add-ons:
+
+| Part | On Vercel |
+|---|---|
+| Website | project with **Root Directory `frontend`** (Next.js, detected automatically) |
+| API | project with **Root Directory `backend`** (Express, detected from `src/app.js`) |
+| Database | **Neon** Postgres from the Vercel Marketplace, connected to the API project (sets `DATABASE_URL`) |
+| Uploaded files | a **private** Vercel Blob store connected to the API project. The app switches from disk to Blob when it sees `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` |
+| Daily jobs | Vercel Cron, from `backend/vercel.json`, calls `/api/cron/daily` once a day (between 02:00 and 02:59 UTC on the free plan) |
+
+**API project environment variables**
+
+| Variable | Value |
+|---|---|
+| `SECRET_KEY` | a long random string (see above) |
+| `DEBUG` | `0` |
+| `FRONTEND_URL` | the website's address, e.g. `https://salms.vercel.app` |
+| `CRON_SECRET` | a random string of at least 16 characters |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | creates the first Super Administrator on first start, if there is none |
+| `SEED_DEMO=1` and `DEMO_PASSWORD` | optional: loads the demo data, with your own password instead of the public one in the README |
+| `EMAIL_MODE=smtp` + `EMAIL_*`, `GEMINI_API_KEY` | as for Docker |
+
+**Website project environment variable:** `BACKEND_URL` = the API project's address, e.g. `https://salms-api.vercel.app`.
+Changing it needs a redeploy, because it is used when the website is built.
+
+The tables are created or upgraded automatically when the API starts (`AUTO_MIGRATE`, on by default on Vercel).
+
+**Limits on Vercel**
+- Uploads are limited to **4 MB** (Vercel accepts at most 4.5 MB per request). Link to larger files instead.
+- The free plan runs the daily job once a day, at a time within the scheduled hour.
+- Rate limits are counted per server instance, so they are less strict than on a single server.
+- Backups: use Neon's point-in-time restore for the database. Blob files are not covered by `scripts/backup.sh`.
+
+## 8. Security checklist
 
 - [ ] `DEBUG=0` and a unique `SECRET_KEY` (the backend refuses to start without one)
 - [ ] Strong database password; port 5432 is not exposed (it isn't in `docker-compose.yml`)

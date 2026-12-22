@@ -1,10 +1,13 @@
 // Upload checks (FR-DL-08, NFR-12) and safe file streaming (FR-DL-06).
 // Files are saved outside any public folder under random names and are only
 // sent to the browser by routes that check permissions first.
+// Storage: a private Vercel Blob store when one is connected (Vercel has no
+// writable disk), otherwise the PRIVATE_MEDIA_ROOT folder on disk.
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const net = require("net");
+const { Readable } = require("stream");
 const multer = require("multer");
 const config = require("../config");
 const { badRequest } = require("./errors");
@@ -40,6 +43,7 @@ function looksLikeZip(buf) {
 
 /** Check type, size and content. Returns the extension. Throws 400 with a clear message. */
 async function validateUpload(file, allowedExts, maxMb = config.MAX_UPLOAD_MB) {
+  maxMb = Math.min(maxMb, config.MAX_UPLOAD_MB);
   const ext = extOf(file.originalname);
   const fail = (msg) => { throw badRequest({ [file.fieldname || "file"]: [msg] }); };
   if (!allowedExts.includes(ext)) fail(`File type .${ext || "?"} is not allowed. Allowed: ${allowedExts.join(", ")}.`);
@@ -85,17 +89,29 @@ function scanForMalware(buf, fail) {
   });
 }
 
-/** Save under a random name. Returns the stored path relative to PRIVATE_MEDIA_ROOT. */
-function saveFile(prefix, buffer, ext) {
+const blob = () => require("@vercel/blob");
+const PRIVATE = { access: "private" };
+
+/** Save under a random name. Returns the stored path ("prefix/name.ext"), the same form for disk and Blob. */
+async function saveFile(prefix, buffer, ext) {
   const rel = `${prefix}/${crypto.randomUUID().replace(/-/g, "")}.${ext || "bin"}`;
+  if (config.USE_BLOB) {
+    await blob().put(rel, buffer, { ...PRIVATE, contentType: MIME[ext] || "application/octet-stream", addRandomSuffix: false });
+    return rel;
+  }
   const full = path.join(config.PRIVATE_MEDIA_ROOT, rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, buffer);
   return rel;
 }
 
+/** Remove a stored file in the background; a failure is logged, never thrown. */
 function deleteFile(rel) {
   if (!rel) return;
+  if (config.USE_BLOB) {
+    blob().del(rel).catch((e) => console.error("Could not delete stored file:", e.message));
+    return;
+  }
   fs.rm(path.join(config.PRIVATE_MEDIA_ROOT, rel), { force: true }, () => {});
 }
 
@@ -107,10 +123,18 @@ const MIME = {
 };
 
 /** Send a stored file to the browser after the caller has checked permissions. */
-function streamFile(res, rel, downloadName, asAttachment, cacheControl = "private, no-store") {
-  const full = path.resolve(config.PRIVATE_MEDIA_ROOT, rel);
-  if (!full.startsWith(path.resolve(config.PRIVATE_MEDIA_ROOT)) || !fs.existsSync(full)) {
-    return res.status(404).json({ detail: "File not found." });
+async function streamFile(res, rel, downloadName, asAttachment, cacheControl = "private, no-store") {
+  let body;
+  if (config.USE_BLOB) {
+    const found = await blob().get(rel, { ...PRIVATE, useCache: false });
+    if (!found?.stream) return res.status(404).json({ detail: "File not found." });
+    body = Readable.fromWeb(found.stream);
+  } else {
+    const full = path.resolve(config.PRIVATE_MEDIA_ROOT, rel);
+    if (!full.startsWith(path.resolve(config.PRIVATE_MEDIA_ROOT)) || !fs.existsSync(full)) {
+      return res.status(404).json({ detail: "File not found." });
+    }
+    body = fs.createReadStream(full);
   }
   const safeName = String(downloadName).replace(/["\r\n]/g, "");
   res.set({
@@ -119,7 +143,7 @@ function streamFile(res, rel, downloadName, asAttachment, cacheControl = "privat
     "Cache-Control": cacheControl,
     "X-Content-Type-Options": "nosniff",
   });
-  fs.createReadStream(full).pipe(res);
+  body.pipe(res);
 }
 
 module.exports = { multipart, fileField, validateUpload, saveFile, deleteFile, streamFile, extOf };

@@ -10,7 +10,7 @@ function connectionFor(url) {
   return {
     client,
     connection,
-    pool: { min: 0, max: 10 },
+    pool: { min: 0, max: config.DB_POOL_MAX },
     migrations: { directory: __dirname + "/db/migrations" },
   };
 }

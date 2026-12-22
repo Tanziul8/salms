@@ -86,6 +86,8 @@ async function handle<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
   const ct = res.headers.get("content-type") || "";
   const data = ct.includes("json") ? await res.json() : {};
+  // 413: the hosting platform refused the upload before it reached the app (Vercel allows about 4 MB).
+  if (res.status === 413) throw new ApiError(413, { detail: "The file is too large to upload. Use a file under 4 MB, or add a link to it instead." });
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
 }

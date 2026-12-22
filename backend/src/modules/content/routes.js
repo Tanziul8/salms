@@ -112,7 +112,7 @@ async function validatePublication(req, existing = null) {
   const data = f.done();
   const { _file, ...row } = data;
   if (_file) {
-    row.file_path = saveFile("publications", _file.file.buffer, _file.ext);
+    row.file_path = await saveFile("publications", _file.file.buffer, _file.ext);
     row.original_filename = _file.file.originalname.slice(0, 255);
   }
   return row;
@@ -215,7 +215,7 @@ router.post("/publications/:id/comment", requireApproved, async (req, res) => {
 router.get("/publications/:id/file", async (req, res) => {
   const p = await getPublication(req);
   if (!p.file_path) throw notFound("No file attached.");
-  streamFile(res, p.file_path, p.original_filename || `${p.record_id || p.id}.pdf`, req.query.download === "1");
+  await streamFile(res, p.file_path, p.original_filename || `${p.record_id || p.id}.pdf`, req.query.download === "1");
 });
 
 // FR-PUB-06: citation in APA and BibTeX.
@@ -319,7 +319,7 @@ router.post("/blog", requireApproved, multipart, async (req, res) => {
   const now = new Date();
   const id = await insert(db, "blog_posts", {
     ...data, slug: await uniqueSlug(data.title), author_id: req.user.id, status: "DRAFT", moderation_note: "",
-    cover_path: _cover ? saveFile("blog", _cover.file.buffer, _cover.ext) : "", created_at: now, updated_at: now,
+    cover_path: _cover ? await saveFile("blog", _cover.file.buffer, _cover.ext) : "", created_at: now, updated_at: now,
   });
   const post = await reloadPost(id);
   await logAction(req.user, "blog.created", blogEntity(post), { req });
@@ -335,7 +335,7 @@ const updatePost = async (req, res) => {
   }
   const { _cover, ...data } = await validatePost(req, post);
   const update = { ...data, updated_at: new Date() };
-  if (_cover) update.cover_path = saveFile("blog", _cover.file.buffer, _cover.ext);
+  if (_cover) update.cover_path = await saveFile("blog", _cover.file.buffer, _cover.ext);
   else if (req.body?.cover_image === "") update.cover_path = "";
   if (isOwner && post.status === "REJECTED") update.status = "DRAFT";
   await db("blog_posts").where({ id: post.id }).update(update);
@@ -387,7 +387,7 @@ router.post("/blog/:id/archive", requireApproved, moderatePost(["PUBLISHED", "SU
 router.get("/blog/:id/cover", async (req, res) => {
   const post = await getPost(req);
   if (!post.cover_path) throw notFound();
-  streamFile(res, post.cover_path, `cover-${post.id}.${extOf(post.cover_path)}`, false, post.status === "PUBLISHED" ? "public, max-age=3600" : "private, no-store");
+  await streamFile(res, post.cover_path, `cover-${post.id}.${extOf(post.cover_path)}`, false, post.status === "PUBLISHED" ? "public, max-age=3600" : "private, no-store");
 });
 
 const serializeComment = (c) => ({ id: c.id, author_name: c.author_name, body: c.body, is_hidden: Boolean(c.is_hidden), created_at: iso(c.created_at) });

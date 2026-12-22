@@ -11,6 +11,7 @@ import { MEMBER_TYPES } from "@/lib/constants";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { Loan, User } from "@/lib/types";
+import DepartmentSelect from "@/components/DepartmentSelect";
 
 export default function UserDetail() {
   const { id } = useParams<{ id: string }>();
@@ -64,7 +65,7 @@ export default function UserDetail() {
             <Field label="Full name">{(i) => <Input id={i} disabled={!mayEdit} value={f.full_name ?? ""} onChange={(e) => setF({ ...f, full_name: e.target.value })} />}</Field>
             <Field label="Student / staff ID">{(i) => <Input id={i} disabled={!mayEdit} value={f.institutional_id ?? ""} onChange={(e) => setF({ ...f, institutional_id: e.target.value })} />}</Field>
             <Field label="Email">{(i) => <Input id={i} type="email" disabled={!mayEdit} value={f.email ?? ""} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
-            <Field label="Department">{(i) => <Input id={i} disabled={!mayEdit} value={f.department ?? ""} onChange={(e) => setF({ ...f, department: e.target.value })} />}</Field>
+            <Field label="Department">{(i) => <DepartmentSelect id={i} disabled={!mayEdit} value={f.department ?? ""} onChange={(v) => setF({ ...f, department: v })} />}</Field>
             <Field label="Phone">{(i) => <Input id={i} disabled={!mayEdit} value={f.phone ?? ""} onChange={(e) => setF({ ...f, phone: e.target.value })} />}</Field>
             <Field label="Member type">{(i) => <Select id={i} disabled={!mayEdit} value={f.member_type} onChange={(e) => setF({ ...f, member_type: e.target.value })}>{MEMBER_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>}</Field>
             {mayEdit && <div className="sm:col-span-2"><Button type="submit">Save changes</Button></div>}

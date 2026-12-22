@@ -13,6 +13,7 @@ const { loadSettings } = require("../../lib/settings");
 const { PubStatus, PubKind, PubVisibility, BlogStatus, BlogCategory } = require("../../lib/choices");
 const { iso, localDate } = require("../../lib/time");
 const { staffUsers } = require("../accounts/users");
+const { checkDepartment } = require("../../lib/departments");
 
 const router = express.Router();
 const isModerator = (user) => hasCapability(user, "content.moderate");
@@ -105,6 +106,7 @@ async function validatePublication(req, existing = null) {
     .str("external_link", { max: 500, url: true })
     .str("doi", { max: 100 })
     .str("visibility", { choices: PubVisibility.values, def: "PUBLIC" });
+  checkDepartment(f, "department", { keep: existing?.department });
   const file = fileField(req, "file");
   if (file) {
     try { f.out._file = { ext: await validateUpload(file, ["pdf", "docx"]), file }; } catch (e) { f.errors.file = e.body.file; }

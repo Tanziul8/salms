@@ -7,6 +7,7 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import DepartmentSelect from "@/components/DepartmentSelect";
 
 type Pref = { preferred_subjects: string; interests: string; language: string; use_for_ai: boolean };
 
@@ -37,7 +38,7 @@ export default function Profile() {
         <p className="mb-4 text-sm text-slate-600">To change your name, email or ID, please contact the library.</p>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); run("profile", async () => { await api.patch("/me", { phone, department }); await reload(); }, "Saved."); }}>
           <Field label="Phone">{(id) => <Input id={id} value={phone} onChange={(e) => setPhone(e.target.value)} />}</Field>
-          <Field label="Department">{(id) => <Input id={id} value={department} onChange={(e) => setDepartment(e.target.value)} />}</Field>
+          <Field label="Department">{(id) => <DepartmentSelect id={id} value={department} onChange={setDepartment} />}</Field>
           <div className="sm:col-span-2 space-y-2">{msg.profile && <Alert tone={msg.profile.tone}>{msg.profile.text}</Alert>}<Button type="submit">Save</Button></div>
         </form>
       </Card>

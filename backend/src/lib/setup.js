@@ -29,7 +29,7 @@ async function ensureAdmin() {
   if (problems.length) return console.error(`Setup: ADMIN_PASSWORD rejected: ${problems.join(" ")}`);
   const user = await U.createUser({
     email, password: config.ADMIN_PASSWORD, full_name: fullName, institutional_id: `ADMIN-${Date.now().toString(36).toUpperCase()}`,
-    role: "SUPER_ADMIN", status: "ACTIVE", member_type: "STAFF", department: "Library", approved_at: new Date(),
+    role: "SUPER_ADMIN", status: "ACTIVE", member_type: "STAFF", department: "Central Library", approved_at: new Date(),
   });
   await U.assignLibraryId(user);
   console.log(`Setup: Super Administrator created: ${email}`);

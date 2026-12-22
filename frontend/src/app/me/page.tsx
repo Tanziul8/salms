@@ -9,6 +9,7 @@ import { MEMBER_TYPES } from "@/lib/constants";
 import { fmtDate } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { Loan, Reservation } from "@/lib/types";
+import DepartmentSelect from "@/components/DepartmentSelect";
 
 function CorrectionForm() {
   const { user, reload } = useAuth();
@@ -24,7 +25,7 @@ function CorrectionForm() {
       {err && <div className="sm:col-span-2"><Alert tone="error">{err.message}</Alert></div>}
       <Field label="Full name">{(id) => <Input id={id} value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />}</Field>
       <Field label="Student / staff ID">{(id) => <Input id={id} value={f.institutional_id} onChange={(e) => setF({ ...f, institutional_id: e.target.value })} />}</Field>
-      <Field label="Department">{(id) => <Input id={id} value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })} />}</Field>
+      <Field label="Department">{(id) => <DepartmentSelect id={id} value={f.department} onChange={(v) => setF({ ...f, department: v })} />}</Field>
       <Field label="Member type">{(id) => (
         <Select id={id} value={f.member_type} onChange={(e) => setF({ ...f, member_type: e.target.value })}>{MEMBER_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
       )}</Field>

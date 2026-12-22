@@ -11,6 +11,7 @@ import { MEMBER_TYPES } from "@/lib/constants";
 import { fmtDate } from "@/lib/format";
 import { useApi, useDebounced } from "@/lib/hooks";
 import type { User } from "@/lib/types";
+import DepartmentSelect from "@/components/DepartmentSelect";
 
 function CreateUser({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { can } = useAuth();
@@ -31,7 +32,7 @@ function CreateUser({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Field label="Full name" required>{(id) => <Input id={id} required value={f.full_name} onChange={set("full_name")} />}</Field>
         <Field label="Student / staff ID" required>{(id) => <Input id={id} required value={f.institutional_id} onChange={set("institutional_id")} />}</Field>
         <Field label="Email" required>{(id) => <Input id={id} type="email" required value={f.email} onChange={set("email")} />}</Field>
-        <Field label="Department">{(id) => <Input id={id} value={f.department} onChange={set("department")} />}</Field>
+        <Field label="Department">{(id) => <DepartmentSelect id={id} value={f.department} onChange={(v) => setF({ ...f, department: v })} />}</Field>
         <Field label="Member type">{(id) => <Select id={id} value={f.member_type} onChange={set("member_type")}>{MEMBER_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>}</Field>
         <Field label="Role">{(id) => (
           <Select id={id} value={f.role} onChange={set("role")} disabled={!can("roles.assign")}>

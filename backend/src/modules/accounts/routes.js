@@ -16,6 +16,7 @@ const { authLimit } = require("../../lib/ratelimit");
 const { loadSettings } = require("../../lib/settings");
 const { Role, UserStatus, MemberType } = require("../../lib/choices");
 const { iso } = require("../../lib/time");
+const { checkDepartment } = require("../../lib/departments");
 const { multipart, fileField, validateUpload, saveFile, deleteFile, streamFile, extOf } = require("../../lib/files");
 const U = require("./users");
 
@@ -30,6 +31,7 @@ async function validateIdentity(body, { partial = false, existing = null, passwo
   f.str("full_name", { required: true, max: 150 });
   f.str("institutional_id", { required: true, max: 50, transform: (v) => v.toUpperCase() });
   f.str("department", { required: !existing && passwordRequired, max: 120 });
+  checkDepartment(f, "department", { keep: existing?.department });
   f.str("phone", { max: 30 });
   f.str("member_type", { choices: MemberType.values, def: "STUDENT" });
   if (passwordAllowed) {
@@ -125,7 +127,8 @@ router.get("/me", requireAuth, (req, res) => res.json(U.serializeUser(req.user))
 
 // FR-USR-01: members may change only phone and department; identity fields are staff-managed.
 router.patch("/me", requireAuth, async (req, res) => {
-  const data = form(req.body, { partial: true }).str("phone", { max: 30 }).str("department", { max: 120 }).done();
+  const f = form(req.body, { partial: true }).str("phone", { max: 30 }).str("department", { max: 120 });
+  const data = checkDepartment(f, "department", { keep: req.user.department }).done();
   if (Object.keys(data).length) await db("users").where({ id: req.user.id }).update(data);
   res.json(U.serializeUser(await U.getUser(req.user.id)));
 });

@@ -94,7 +94,7 @@ async function seed({ reset = false, log = console.log } = {}) {
   await saveSettings({ library_name: "Central Library", institution_name: "Demo University" });
   await C.ensurePolicies();
 
-  async function mk(email, name, iid, { role = "MEMBER", status = "ACTIVE", mtype = "STUDENT", dept = "EEE" } = {}) {
+  async function mk(email, name, iid, { role = "MEMBER", status = "ACTIVE", mtype = "STUDENT", dept = "Electrical & Electronics Engineering" } = {}) {
     const u = await U.createUser({ email, password: DEMO_PASSWORD, full_name: name, institutional_id: iid, role, status, member_type: mtype, department: dept, approved_at: status === "ACTIVE" ? new Date() : null });
     if (status === "ACTIVE") {
       await U.assignLibraryId(u);
@@ -103,13 +103,13 @@ async function seed({ reset = false, log = console.log } = {}) {
     return u;
   }
 
-  const admin = await mk("admin@demo.edu", "Ayesha Rahman", "STAFF-001", { role: "SUPER_ADMIN", mtype: "STAFF", dept: "Library" });
-  const librarian = await mk("librarian@demo.edu", "Karim Hossain", "STAFF-002", { role: "LIBRARIAN", mtype: "STAFF", dept: "Library" });
-  const student = await mk("student@demo.edu", "Nusrat Jahan", "2021-1-60-001", { dept: "EEE" });
-  const student2 = await mk("rafi@demo.edu", "Rafiul Islam", "2021-1-60-002", { dept: "CSE" });
-  const faculty = await mk("faculty@demo.edu", "Dr. Tanvir Ahmed", "FAC-101", { mtype: "FACULTY", dept: "CSE" });
-  await mk("pending@demo.edu", "Sadia Akter", "2023-2-50-010", { status: "PENDING", dept: "BBA" });
-  await mk("newstudent@demo.edu", "Imran Kabir", "2023-2-60-011", { status: "PENDING", dept: "EEE" });
+  const admin = await mk("admin@demo.edu", "Ayesha Rahman", "STAFF-001", { role: "SUPER_ADMIN", mtype: "STAFF", dept: "Central Library" });
+  const librarian = await mk("librarian@demo.edu", "Karim Hossain", "STAFF-002", { role: "LIBRARIAN", mtype: "STAFF", dept: "Central Library" });
+  const student = await mk("student@demo.edu", "Nusrat Jahan", "2021-1-60-001", { dept: "Electrical & Electronics Engineering" });
+  const student2 = await mk("rafi@demo.edu", "Rafiul Islam", "2021-1-60-002", { dept: "Computer Science & Engineering" });
+  const faculty = await mk("faculty@demo.edu", "Dr. Tanvir Ahmed", "FAC-101", { mtype: "FACULTY", dept: "Computer Science & Engineering" });
+  await mk("pending@demo.edu", "Sadia Akter", "2023-2-50-010", { status: "PENDING", dept: "Business Administration" });
+  await mk("newstudent@demo.edu", "Imran Kabir", "2023-2-60-011", { status: "PENDING", dept: "Electrical & Electronics Engineering" });
   await db("user_preferences").insert({ user_id: student.id, preferred_subjects: "Electronics, Circuits", interests: "embedded systems", updated_at: new Date() });
 
   const cats = {};
@@ -178,7 +178,7 @@ async function seed({ reset = false, log = console.log } = {}) {
   const pubId = await insert(db, "publications", {
     submitter_id: faculty.id, title: "A Survey of Energy-Efficient Routing in Wireless Sensor Networks", authors: "Tanvir Ahmed, Rafiul Islam",
     abstract: "This survey reviews routing protocols that reduce energy use in wireless sensor networks and compares them on lifetime and latency.",
-    keywords: "wireless sensor networks, routing, energy efficiency", kind: "ARTICLE", department: "CSE", external_link: "https://example.org/paper",
+    keywords: "wireless sensor networks, routing, energy efficiency", kind: "ARTICLE", department: "Computer Science & Engineering", external_link: "https://example.org/paper",
     status: "PUBLISHED", rights_confirmed: true, rights_confirmed_at: now, submitted_at: now, decided_at: now, published_at: now, reviewer_id: librarian.id,
     created_at: now, updated_at: now,
   });
@@ -186,7 +186,7 @@ async function seed({ reset = false, log = console.log } = {}) {
   await insert(db, "publications", {
     submitter_id: student.id, title: "Design of a Low-Cost Smart Irrigation Controller", authors: "Nusrat Jahan",
     abstract: "An undergraduate project report describing a microcontroller-based irrigation controller.", keywords: "IoT, irrigation, microcontroller",
-    kind: "PROJECT", department: "EEE", external_link: "https://example.org/report", status: "SUBMITTED", rights_confirmed: true,
+    kind: "PROJECT", department: "Electrical & Electronics Engineering", external_link: "https://example.org/report", status: "SUBMITTED", rights_confirmed: true,
     rights_confirmed_at: now, submitted_at: now, created_at: now, updated_at: now,
   });
 

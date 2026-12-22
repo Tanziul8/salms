@@ -43,6 +43,12 @@ router.post("/notifications/:id/read", requireAuth, async (req, res) => {
 });
 
 // ================================================================= settings (FR-CIR-06/10)
+// The university's departments and offices, for the department dropdowns.
+router.get("/departments", (req, res) => {
+  const { DEPARTMENTS, OFFICES } = require("../../lib/departments");
+  res.json({ departments: DEPARTMENTS, offices: OFFICES });
+});
+
 router.get("/settings", async (req, res) => {
   const s = await loadSettings();
   res.json(hasCapability(req.user, "circulation.manage") ? settingsFull(s) : settingsPublic(s));

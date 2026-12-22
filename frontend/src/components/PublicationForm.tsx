@@ -5,6 +5,7 @@ import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { PUBLICATION_KINDS } from "@/lib/constants";
 import type { Publication } from "@/lib/types";
+import DepartmentSelect from "@/components/DepartmentSelect";
 
 export default function PublicationForm({ initial, onSaved }: { initial?: Publication; onSaved: (p: Publication) => void }) {
   const [f, setF] = useState({
@@ -35,7 +36,7 @@ export default function PublicationForm({ initial, onSaved }: { initial?: Public
       <Field label="Type">{(id) => <Select id={id} value={f.kind} onChange={set("kind")}>{PUBLICATION_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>}</Field>
       <div className="sm:col-span-2"><Field label="Abstract" required error={err?.field("abstract")}>{(id) => <Textarea id={id} rows={6} required value={f.abstract} onChange={set("abstract")} />}</Field></div>
       <Field label="Keywords" required hint="Comma-separated" error={err?.field("keywords")}>{(id) => <Input id={id} required value={f.keywords} onChange={set("keywords")} />}</Field>
-      <Field label="Department / program (optional)">{(id) => <Input id={id} value={f.department} onChange={set("department")} />}</Field>
+      <Field label="Department (optional)">{(id) => <DepartmentSelect id={id} value={f.department} onChange={(v) => setF({ ...f, department: v })} blankLabel="Not specified" />}</Field>
       <Field label="Document (PDF or DOCX)" hint={initial?.original_filename ? `Current: ${initial.original_filename}` : "Max 25 MB"} error={err?.field("file")}>{(id) => <Input id={id} type="file" accept=".pdf,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}</Field>
       <Field label="…or external link" error={err?.field("external_link")}>{(id) => <Input id={id} type="url" value={f.external_link} onChange={set("external_link")} placeholder="https://" />}</Field>
       <Field label="DOI (optional)">{(id) => <Input id={id} value={f.doi} onChange={set("doi")} placeholder="10.xxxx/xxxxx" />}</Field>

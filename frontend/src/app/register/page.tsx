@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Alert, Button, Card, Field, Input, Select, PasswordInput } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import DepartmentSelect from "@/components/DepartmentSelect";
 
 const EMPTY = { full_name: "", institutional_id: "", department: "", email: "", phone: "", member_type: "STUDENT", password: "", confirm: "" };
 
@@ -60,7 +61,7 @@ export default function RegisterPage() {
           {err && !err.field("email") && !err.field("institutional_id") && !err.field("password") && <div className="sm:col-span-2"><Alert tone="error">{err.message}</Alert></div>}
           <Field label="Full name" required error={fe("full_name")}>{(id) => <Input id={id} value={f.full_name} onChange={set("full_name")} autoComplete="name" />}</Field>
           <Field label="Student / staff ID" required error={fe("institutional_id")}>{(id) => <Input id={id} value={f.institutional_id} onChange={set("institutional_id")} />}</Field>
-          <Field label="Department" required error={fe("department")}>{(id) => <Input id={id} value={f.department} onChange={set("department")} placeholder="e.g. EEE" />}</Field>
+          <Field label="Department" required error={fe("department")}>{(id) => <DepartmentSelect id={id} value={f.department} onChange={(v) => setF({ ...f, department: v })} />}</Field>
           <Field label="I am a" required>{(id) => (
             <Select id={id} value={f.member_type} onChange={set("member_type")}>
               <option value="STUDENT">Student</option>

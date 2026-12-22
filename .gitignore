@@ -5,3 +5,4 @@ backend/private_media/
 frontend/node_modules/
 frontend/.next/
 docs/screenshots/FAIL-*
+vercel-secrets.env

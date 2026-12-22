@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Alert, Button, Card, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, Select, PasswordInput } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 const EMPTY = { full_name: "", institutional_id: "", department: "", email: "", phone: "", member_type: "STUDENT", password: "", confirm: "" };
@@ -71,8 +71,8 @@ export default function RegisterPage() {
           )}</Field>
           <Field label="Email" required error={fe("email")}>{(id) => <Input id={id} type="email" value={f.email} onChange={set("email")} autoComplete="email" />}</Field>
           <Field label="Phone (optional)" error={fe("phone")}>{(id) => <Input id={id} type="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" />}</Field>
-          <Field label="Password" required error={fe("password")} hint="At least 8 characters; not only numbers.">{(id) => <Input id={id} type="password" value={f.password} onChange={set("password")} autoComplete="new-password" />}</Field>
-          <Field label="Confirm password" required error={fe("confirm")}>{(id) => <Input id={id} type="password" value={f.confirm} onChange={set("confirm")} autoComplete="new-password" />}</Field>
+          <Field label="Password" required error={fe("password")} hint="At least 8 characters; not only numbers.">{(id) => <PasswordInput id={id} value={f.password} onChange={set("password")} autoComplete="new-password" />}</Field>
+          <Field label="Confirm password" required error={fe("confirm")}>{(id) => <PasswordInput id={id} value={f.confirm} onChange={set("confirm")} autoComplete="new-password" />}</Field>
           <div className="sm:col-span-2">
             <Button type="submit" loading={busy}>Submit registration</Button>
             <span className="ml-4 text-sm text-slate-600">Already registered? <Link href="/login" className="text-brand-700 hover:underline">Log in</Link></span>

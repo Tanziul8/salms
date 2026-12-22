@@ -19,3 +19,8 @@ body { min-height: 100vh; }
   body { background: white; }
   .print-only { display: block !important; }
 }
+
+/* Edge adds its own eye to password boxes; the app has its own show/hide button. */
+input::-ms-reveal {
+  display: none;
+}

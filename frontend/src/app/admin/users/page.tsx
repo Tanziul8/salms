@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, Field, Input, Loading, Modal, PageHeader, Pagination, Select, StatusBadge, Table, Td } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, Loading, Modal, PageHeader, Pagination, Select, StatusBadge, Table, Td, PasswordInput } from "@/components/ui";
 import { api, ApiError, qs, type Paged } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { MEMBER_TYPES } from "@/lib/constants";
@@ -37,7 +37,7 @@ function CreateUser({ open, onClose }: { open: boolean; onClose: () => void }) {
             <option value="MEMBER">Member</option><option value="LIBRARIAN">Librarian</option><option value="SUPER_ADMIN">Super administrator</option>
           </Select>
         )}</Field>
-        <div className="sm:col-span-2"><Field label="Initial password (optional)" hint="Leave empty: the user sets a password via 'Forgot password'.">{(id) => <Input id={id} type="password" value={f.password} onChange={set("password")} autoComplete="new-password" />}</Field></div>
+        <div className="sm:col-span-2"><Field label="Initial password (optional)" hint="Leave empty: the user sets a password via 'Forgot password'.">{(id) => <PasswordInput id={id} value={f.password} onChange={set("password")} autoComplete="new-password" />}</Field></div>
         <p className="text-sm text-slate-600 sm:col-span-2">Accounts created here are active immediately and get a library ID.</p>
         <div className="sm:col-span-2 flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" loading={busy}>Create</Button></div>
       </form>

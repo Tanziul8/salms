@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, Field, Input, PageHeader } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, PageHeader, PasswordInput } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
@@ -55,8 +55,8 @@ export default function Profile() {
       )}
       <Card title="Change password">
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); run("pw", async () => { await api.post("/auth/change-password", pw); setPw({ current_password: "", new_password: "" }); }, "Password changed."); }}>
-          <Field label="Current password">{(id) => <Input id={id} type="password" autoComplete="current-password" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} />}</Field>
-          <Field label="New password">{(id) => <Input id={id} type="password" autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} />}</Field>
+          <Field label="Current password">{(id) => <PasswordInput id={id} autoComplete="current-password" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} />}</Field>
+          <Field label="New password">{(id) => <PasswordInput id={id} autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} />}</Field>
           <div className="sm:col-span-2 space-y-2">{msg.pw && <Alert tone={msg.pw.tone}>{msg.pw.text}</Alert>}<Button type="submit">Change password</Button></div>
         </form>
       </Card>

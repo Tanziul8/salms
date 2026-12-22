@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Alert, Button, Card, Field, Input } from "@/components/ui";
+import { Alert, Button, Card, Field, PasswordInput } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 function Form() {
@@ -27,8 +27,8 @@ function Form() {
             finally { setBusy(false); }
           }}>
             {err && <Alert tone="error">{err}</Alert>}
-            <Field label="New password" required>{(id) => <Input id={id} type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
-            <Field label="Confirm new password" required>{(id) => <Input id={id} type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />}</Field>
+            <Field label="New password" required>{(id) => <PasswordInput id={id} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
+            <Field label="Confirm new password" required>{(id) => <PasswordInput id={id} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />}</Field>
             <Button type="submit" loading={busy}>Save password</Button>
           </form>
         )}
